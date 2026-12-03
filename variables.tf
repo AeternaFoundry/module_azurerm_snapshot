@@ -53,6 +53,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.snapshots : (
+        (can(regex("^[A-Za-z0-9_-]+$", v.name))) && (length(v.name) >= 1 && length(v.name) <= 80)
+      )
+    ])
+    error_message = "all of: can only contain alphanumeric characters, dashes and underscores; must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.snapshots : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -77,11 +85,35 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.snapshots : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.snapshots : (
+        contains(["Copy", "CopyStart", "Import"], v.create_option)
+      )
+    ])
+    error_message = "must be one of: Copy, CopyStart, Import"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.snapshots : (
+        v.network_access_policy == null || (contains(["AllowAll", "AllowPrivate", "DenyAll"], v.network_access_policy))
+      )
+    ])
+    error_message = "must be one of: AllowAll, AllowPrivate, DenyAll"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.snapshots : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
